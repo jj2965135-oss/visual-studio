@@ -1,15 +1,206 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>my first website</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Birthday Wishes — Make a Card</title>
+  <style>
+    :root{
+      --bg:#0f172a; --card:#0b1220; --accent:#ff4d6d; --muted:#9aa4b2; --glass: rgba(255,255,255,0.04);
+      --radius:16px; --glass-2: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0; min-height:100vh; display:grid; place-items:center; background:linear-gradient(180deg,#071022 0%, #071022 50%, #071a2a 100%); color:#e6eef6}
+    .wrap{max-width:980px; width:94%; display:grid; grid-template-columns:1fr 420px; gap:28px; align-items:start; padding:48px}
+    header{grid-column:1/-1; display:flex; justify-content:space-between; align-items:center}
+    h1{font-size:clamp(20px,3vw,28px); margin:0}
+    .controls{background:linear-gradient(135deg,var(--card), rgba(11,18,32,0.9)); padding:20px; border-radius:var(--radius); box-shadow:0 6px 30px rgba(2,8,23,0.6);}
+    label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px}
+    input[type=text], textarea, select{width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.04); background:var(--glass); color:inherit; outline:none; resize:vertical}
+    textarea{min-height:86px}
+    .btn{display:inline-flex; gap:10px; align-items:center; padding:10px 14px; border-radius:10px; cursor:pointer; border:0; background:linear-gradient(90deg,var(--accent), #ff7a9a); color:white; font-weight:600}
+    .secondary{background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted); padding:9px 12px}
+    .card-preview{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:22px; border-radius:18px; min-height:360px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden}
+    .card-inner{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; padding:22px; height:100%; display:flex; flex-direction:column;}
+    .to{font-size:14px; color:var(--muted)}
+    .big-msg{font-size:28px; font-weight:700; margin:10px 0}
+    .from{align-self:flex-end; color:var(--muted); margin-top:14px}
+    .controls-row{display:flex; gap:10px; margin-top:12px}
+    .small{font-size:13px; color:var(--muted)}
+    .footer-note{font-size:12px; color:var(--muted); margin-top:10px}
+    .top-right-badges{position:absolute; right:14px; top:14px; display:flex; gap:8px}
+    .badge{background:var(--glass); padding:6px 10px; border-radius:999px; font-size:12px}
+    /* confetti canvas fills the preview area */
+    canvas.confetti-canvas{position:absolute; inset:0; pointer-events:none}
+
+    /* responsive */
+    @media (max-width:980px){.wrap{grid-template-columns:1fr; padding:20px} .card-preview{order:-1} }
+  </style>
 </head>
 <body>
-    <h1>JERIN JS</h1>
-    <img width="200px" src="pofile.webp" alt="">
-    <p>i am superman i can do anything in the world </p>
-    <h1>the number</h1>
-    <p>tytyoiyutyuffffffffffffffffffffdhhhhhhhhhhhhhhhhhhsd</p>
+  <div class="wrap">
+    <header>
+      <h1>Birthday Wishes — Instant Card Maker</h1>
+      <div class="small">Make a sweet card and celebrate 🎉</div>
+    </header>
+
+    <div class="controls">
+      <label for="name">Recipient name</label>
+      <input id="name" type="text" placeholder="e.g. Asha" value="Dear Friend">
+
+      <label for="message" style="margin-top:12px">Message</label>
+      <textarea id="message">Wishing you a day filled with love, laughter and cake! Happy Birthday! 🎂</textarea>
+
+      <label style="margin-top:12px">Style</label>
+      <div style="display:flex; gap:8px; align-items:center">
+        <select id="style">
+          <option value="classic">Classic</option>
+          <option value="balloons">Balloons</option>
+          <option value="sunny">Sunny</option>
+          <option value="neon">Neon</option>
+        </select>
+        <button class="secondary" id="toggleConfetti">Toggle Confetti</button>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn" id="generateBtn">Create Card & Celebrate</button>
+        <button class="secondary" id="printBtn">Print / Save</button>
+        <button class="secondary" id="shareBtn">Copy Message</button>
+      </div>
+
+      <div class="footer-note">Tip: After clicking <strong>Create Card</strong> you can print the page to save as PDF or image.</div>
+
+      <div style="margin-top:12px">
+        <label class="small">Add background music (optional)</label>
+        <input id="musicSrc" type="text" placeholder="paste mp3 url here (optional)">
+        <div style="margin-top:8px"><button class="secondary" id="loadMusic">Load Music</button> <button class="secondary" id="playPause">Play/Pause</button></div>
+      </div>
+    </div>
+
+    <div class="card-preview" id="preview">
+      <canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+      <div class="top-right-badges">
+        <div class="badge" id="badgeDate"></div>
+        <div class="badge" id="badgeOcc">Birthday</div>
+      </div>
+      <div class="card-inner" id="cardInner">
+        <div>
+          <div class="to" id="toLine">To — Dear Friend</div>
+          <div class="big-msg" id="bigMsg">Wishing you a day filled with love, laughter and cake! Happy Birthday! 🎂</div>
+        </div>
+        <div>
+          <div class="from" id="fromLine">— From, Your Friend</div>
+        </div>
+      </div>
+    </div>
+
+    <audio id="bgMusic" loop></audio>
+  </div>
+
+  <script>
+    // Simple confetti implementation — lightweight and self-contained
+    class Confetti {
+      constructor(canvas){
+        this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.reset();
+        window.addEventListener('resize', ()=>this.resize()); this.resize();
+      }
+      reset(){ this.pieces=[]; this.t=0; this.raf=null; this.running=false }
+      resize(){ this.canvas.width = this.canvas.clientWidth; this.canvas.height = this.canvas.clientHeight }
+      start(){ if(this.running) return; this.running=true; this.spawn(); this.loop() }
+      stop(){ this.running=false }
+      spawn(){
+        const colors = ['#ff4d6d','#ffd166','#6ee7b7','#60a5fa','#c084fc'];
+        for(let i=0;i<120;i++){
+          this.pieces.push({x:Math.random()*this.canvas.width, y:Math.random()*-this.canvas.height, vx:(Math.random()-0.5)*3, vy:2+Math.random()*4, r:4+Math.random()*6, color:colors[i%colors.length], rot:Math.random()*360, rotV:(Math.random()-0.5)*10})
+        }
+      }
+      loop(){
+        if(!this.running) return; this.raf = requestAnimationFrame(()=>this.loop()); this.update(); this.draw();
+      }
+      update(){
+        const g=0.12;
+        for(const p of this.pieces){ p.vy += g; p.x += p.vx; p.y += p.vy; p.rot += p.rotV; if(p.y>this.canvas.height+20){ p.y = -10; p.x = Math.random()*this.canvas.width; p.vy = 2+Math.random()*4 } }
+      }
+      draw(){ const ctx=this.ctx; ctx.clearRect(0,0,this.canvas.width,this.canvas.height); for(const p of this.pieces){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180); ctx.fillStyle=p.color; ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r*0.6); ctx.restore(); } }
+    }
+
+    const confetti = new Confetti(document.getElementById('confettiCanvas'));
+    let confettiEnabled = true;
+
+    // DOM references
+    const nameInput = document.getElementById('name');
+    const msgInput = document.getElementById('message');
+    const styleSelect = document.getElementById('style');
+    const toLine = document.getElementById('toLine');
+    const bigMsg = document.getElementById('bigMsg');
+    const fromLine = document.getElementById('fromLine');
+    const badgeDate = document.getElementById('badgeDate');
+    const preview = document.getElementById('preview');
+
+    // set date
+    const today = new Date(); badgeDate.textContent = today.toLocaleDateString();
+
+    function applyStyle(){
+      const s = styleSelect.value;
+      const inner = document.getElementById('cardInner');
+      inner.style.background=''; preview.style.background='';
+      if(s==='classic'){
+        inner.style.color='white'; inner.style.background='linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))';
+      } else if(s==='balloons'){
+        preview.style.background = 'radial-gradient(circle at 10% 20%, rgba(255,255,255,0.03), transparent 10%), linear-gradient(180deg,#081226,#071a2a)';
+      } else if(s==='sunny'){
+        preview.style.background = 'linear-gradient(180deg,#fff6e6 0%, #ffe7cc 100%)'; inner.style.color='#1a1a1a';
+      } else if(s==='neon'){
+        preview.style.background = 'linear-gradient(135deg, rgba(80,0,255,0.12), rgba(255,0,120,0.08))'; inner.style.color='#eaf2ff';
+      }
+    }
+
+    document.getElementById('generateBtn').addEventListener('click', ()=>{
+      const name = nameInput.value.trim() || 'Friend';
+      const msg = msgInput.value.trim() || 'Happy Birthday!';
+      toLine.textContent = `To — ${name}`;
+      bigMsg.textContent = msg;
+      // simple from signature
+      fromLine.textContent = `— From, ${navigator.userAgent.includes('Chrome') ? 'Your Friend' : 'Your Friend'}`;
+      applyStyle();
+
+      if(confettiEnabled){ confetti.start(); setTimeout(()=>confetti.stop(), 7000); }
+    });
+
+    document.getElementById('toggleConfetti').addEventListener('click', ()=>{
+      confettiEnabled = !confettiEnabled; document.getElementById('toggleConfetti').textContent = confettiEnabled ? 'Toggle Confetti' : 'Confetti Off';
+      if(!confettiEnabled) confetti.stop();
+    });
+
+    document.getElementById('printBtn').addEventListener('click', ()=>{
+      // open a new window with just the card for printing
+      const cardHtml = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Card</title><style>body{margin:0;display:grid;place-items:center;height:100vh;background:transparent} .card{width:800px;padding:40px;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,0.6);background:${getComputedStyle(document.getElementById('cardInner')).background};color:${getComputedStyle(document.getElementById('cardInner')).color};font-family:Inter, system-ui, Arial;}</style></head><body><div class="card">${document.getElementById('cardInner').innerHTML}</div></body></html>`;
+      const w = window.open('','_blank'); w.document.write(cardHtml); w.document.close();
+    });
+
+    document.getElementById('shareBtn').addEventListener('click', async ()=>{
+      const text = `${nameInput.value}\n\n${msgInput.value}`;
+      try{
+        await navigator.clipboard.writeText(text);
+        alert('Message copied to clipboard — paste it in WhatsApp, email, or anywhere!');
+      }catch(e){ alert('Could not copy automatically. Select the text and copy manually.'); }
+    });
+
+    // Music controls
+    const music = document.getElementById('bgMusic');
+    document.getElementById('loadMusic').addEventListener('click', ()=>{
+      const src = document.getElementById('musicSrc').value.trim(); if(!src){ alert('Paste an mp3 URL into the field first'); return; }
+      music.src = src; music.load(); alert('Music loaded — click Play/Pause to start');
+    });
+    document.getElementById('playPause').addEventListener('click', ()=>{ if(!music.src) return alert('Load an mp3 URL first'); music.paused?music.play():music.pause(); });
+
+    // nice small animation on load
+    document.addEventListener('DOMContentLoaded', ()=>{
+      applyStyle();
+      // tiny entrance
+      document.getElementById('cardInner').style.transform='translateY(6px)';
+    });
+
+  </script>
 </body>
 </html>
